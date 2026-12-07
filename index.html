@@ -189,12 +189,53 @@
       return value == null ? "" : String(value).trim();
     }
 
+    function normalizeGrade(value) {
+      const raw = clean(value);
+      if (!raw) return "";
+
+      // Match common variations to the official Grade dropdown labels.
+      const key = raw.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const aliases = {
+        "kindergarten": "Kindergarten",
+        "k": "Kindergarten",
+        "kg": "Kindergarten",
+        "gradek": "Kindergarten",
+        "grade0": "Kindergarten",
+        "1": "Grade 1",
+        "1st": "Grade 1",
+        "1stgrade": "Grade 1",
+        "grade1": "Grade 1",
+        "2": "Grade 2",
+        "2nd": "Grade 2",
+        "2ndgrade": "Grade 2",
+        "grade2": "Grade 2",
+        "3": "Grade 3",
+        "3rd": "Grade 3",
+        "3rdgrade": "Grade 3",
+        "grade3": "Grade 3",
+        "4": "Grade 4",
+        "4th": "Grade 4",
+        "4thgrade": "Grade 4",
+        "grade4": "Grade 4",
+        "5": "Grade 5",
+        "5th": "Grade 5",
+        "5thgrade": "Grade 5",
+        "grade5": "Grade 5",
+        "specialist": "Specialists",
+        "specialists": "Specialists",
+        "support": "Support Staff",
+        "supportstaff": "Support Staff"
+      };
+      return aliases[key] || "";
+    }
+
     function groupName(person) {
-      const grade = clean(person.grade);
       const department = clean(person.department);
       if (department) return department;
-      if (grade) return grade;
-      return "Other Staff";
+
+      // Use only the standard grade labels; unexpected entries are not
+      // allowed to create their own sections.
+      return normalizeGrade(person.grade) || "Other Staff";
     }
 
     function addText(parent, tag, className, value) {
