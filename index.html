@@ -253,7 +253,7 @@
       const personBlock = document.createElement("div");
       personBlock.className = "person";
       addText(personBlock, "h3", "", clean(person.name) || [person.firstName, person.lastName].map(clean).filter(Boolean).join(" "));
-      const role = groupName(person);
+      const role = [groupName(person), clean(person.department)].filter(Boolean).join(" · ");
       if (role) addText(personBlock, "p", "role", role);
       top.appendChild(personBlock);
       card.appendChild(top);
@@ -338,7 +338,7 @@
           const key = grade.toLowerCase().replace(/\s+/g, " ");
           if (!gradeLabels.has(key)) gradeLabels.set(key, grade);
           const { department, role, ...publicProfile } = person;
-          return { ...publicProfile, grade: gradeLabels.get(key) };
+          return { ...publicProfile, grade: gradeLabels.get(key), department: clean(department) };
         }) : [];
         const groups = [...new Set(allStaff.map(groupName))].sort((a,b) => a.localeCompare(b, undefined, {numeric:true, sensitivity:"base"}));
         groups.forEach(name => {
