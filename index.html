@@ -138,8 +138,8 @@
 
     <section class="controls" aria-label="Directory filters">
       <input id="search" type="search" placeholder="Search by staff name, favorite, or interest…" aria-label="Search staff directory">
-      <select id="groupFilter" aria-label="Filter by grade or department">
-        <option value="">All grades &amp; departments</option>
+      <select id="groupFilter" aria-label="Filter by grade">
+        <option value="">All grades</option>
       </select>
     </section>
 
@@ -193,7 +193,7 @@
       const raw = clean(value);
       if (!raw) return "";
 
-      // Match common variations to the official Grade dropdown labels.
+      // Standardize common grade variations; retain other Grade-column choices.
       const key = raw.toLowerCase().replace(/[^a-z0-9]/g, "");
       const aliases = {
         "kindergarten": "Kindergarten",
@@ -226,15 +226,10 @@
         "support": "Support Staff",
         "supportstaff": "Support Staff"
       };
-      return aliases[key] || "";
+      return Object.prototype.hasOwnProperty.call(aliases, key) ? aliases[key] : raw;
     }
 
     function groupName(person) {
-      const department = clean(person.department);
-      if (department) return department;
-
-      // Use only the standard grade labels; unexpected entries are not
-      // allowed to create their own sections.
       return normalizeGrade(person.grade) || "Other Staff";
     }
 
@@ -258,7 +253,7 @@
       const personBlock = document.createElement("div");
       personBlock.className = "person";
       addText(personBlock, "h3", "", clean(person.name) || [person.firstName, person.lastName].map(clean).filter(Boolean).join(" "));
-      const role = clean(person.department) || clean(person.grade) || clean(person.role);
+      const role = groupName(person);
       if (role) addText(personBlock, "p", "role", role);
       top.appendChild(personBlock);
       card.appendChild(top);
@@ -290,7 +285,7 @@
         if (selectedGroup && group !== selectedGroup) return false;
         const haystack = [
           person.name, person.firstName, person.lastName, person.grade,
-          person.department, person.role,
+          groupName(person),
           ...fields.map(([key]) => person[key])
         ].map(clean).join(" ").toLowerCase();
         return !term || haystack.includes(term);
@@ -337,7 +332,14 @@
           document.getElementById("count").textContent = "Directory unavailable";
           return;
         }
-        allStaff = data && Array.isArray(data.staff) ? data.staff : [];
+        const gradeLabels = new Map();
+        allStaff = data && Array.isArray(data.staff) ? data.staff.map(person => {
+          const grade = normalizeGrade(person.grade);
+          const key = grade.toLowerCase().replace(/\s+/g, " ");
+          if (!gradeLabels.has(key)) gradeLabels.set(key, grade);
+          const { department, role, ...publicProfile } = person;
+          return { ...publicProfile, grade: gradeLabels.get(key) };
+        }) : [];
         const groups = [...new Set(allStaff.map(groupName))].sort((a,b) => a.localeCompare(b, undefined, {numeric:true, sensitivity:"base"}));
         groups.forEach(name => {
           const option = document.createElement("option");
@@ -368,4 +370,3 @@
   </script>
 </body>
 </html>
-
